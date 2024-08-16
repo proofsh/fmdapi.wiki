@@ -7,10 +7,12 @@
 
 This package is designed to make working with the FileMaker Data API much easier. Here's just a few key features:
 
+- Handles token refresh for you auto
 - [Otto](https://ottofms.com/) Data API proxy support
 - TypeScript support for easy auto-completion of your fields
 - Automated type generation based on layout metadata
-- Supports both node and edge runtimes (v3.0+)
+- Supports both node and edge runtimes with a customizable token store
+- Customizable adapters allow usage even within the [FileMaker WebViewer](https://fm-webviewer-fetch.proofgeist.com/).
 
 ## Installation
 
@@ -28,12 +30,9 @@ yarn add @proofgeist/fmdapi zod
 
 Version 4 changes the way the client is created to allow for Custom Adapters, but the methods on the client remain the same. If you are using the codegen CLI tool, simply re-run codegen after upgrading to apply the changes.
 
-- adapters
-- pass layout into some functions (exposed from client)
-
 ## Quick Start
 
-> Note: For the best experience, use the [codegen tool](#automatic-type-generation) to generate layout-specific clients and get autocomplete hints in your IDE with your actual field names. This minimal example just demonstrates the basic setup
+> Note: For the best experience, use the [codegen tool](https://github.com/proofgeist/fmdapi/wiki/codegen) to generate layout-specific clients and get autocomplete hints in your IDE with your actual field names. This minimal example just demonstrates the basic setup
 
 Add the following envnironment variables to your project's `.env` file:
 
@@ -41,8 +40,8 @@ Add the following envnironment variables to your project's `.env` file:
 FM_DATABASE=filename.fmp12
 FM_SERVER=https://filemaker.example.com
 
-# if you want to use the Otto Data API Proxy
-OTTO_API_KEY=KEY_123456...789
+# if you want to use the OttoFMS Data API Proxy
+OTTO_API_KEY=dk_123456...789
 # otherwise
 FM_USERNAME=admin
 FM_PASSWORD=password
@@ -51,7 +50,7 @@ FM_PASSWORD=password
 Initialize the client with credentials, depending on your adapter
 
 ```typescript
-// to use the Otto Data API Proxy
+// to use the OttoFMS Data API Proxy
 import { DataApi, OttoAdapter } from "@proofgeist/fmdapi";
 const client = DataApi({
   adapter: new OttoAdapter({
@@ -77,10 +76,35 @@ const client = DataApi({
 });
 ```
 
-Then, use the client to query your FileMaker database. View all available methods here.
+Then, use the client to query your FileMaker database. [View all available methods here](https://github.com/proofgeist/fmdapi/wiki/methods).
 
 Basic Example:
 
 ```typescript
 const result = await client.list({ layout: "Contacts" });
 ```
+
+## TypeScript Support
+
+The basic client will return the generic FileMaker response object by default. You can also create a type for your exepcted response and get a fully typed response that includes your own fields.
+
+```typescript
+type TContact = {
+  name: string;
+  email: string;
+  phone: string;
+};
+const result = await client.list<TContact>({ layout: "Contacts" });
+```
+
+💡 TIP: For a more ergonomic TypeScript experience, use the [included codegen tool](https://github.com/proofgeist/fmdapi/wiki/codegen) to generate these types based on your FileMaker layout metadata.
+
+For full docs, see the [wiki](https://github.com/proofgeist/fmdapi/wiki)
+
+## Edge Runtime Support (v3.0+)
+
+Since version 3.0 uses the native `fetch` API, it is compatible with edge runtimes, but there are some additional considerations to avoid overwhelming your FileMaker server with too many connections. If you are developing for the edge, be sure to implement one of the following strategies:
+
+- ✅ Use a custom token store (see above) with a persistent storage method such as Upstash
+- ✅ Use a proxy such as the [Otto Data API Proxy](https://www.ottofms.com/docs/otto/working-with-otto/proxy-api-keys/data-api) which handles management of the access tokens itself.
+  - Providing an API key to the client instead of username/password will automatically use the Otto proxy
