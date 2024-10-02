@@ -9,14 +9,18 @@ The generated file also produces a layout-specific client instance that will aut
 1. Add a schema configuation file to the root of your project
 
 ```sh
-yarn codegen --init
+pnpm codegen --init
+# or
+pnpx @proofgeist/fmdapi --init
 ```
 
 2. Edit the configuration file (`fmschema.config.mjs`) to include your FileMaker layouts (see more configuration options below).
 3. Run the `codegen` command to generate your types!
 
 ```sh
-yarn codegen
+pnpm codegen
+# or
+pnpx @proofgeist/fmdapi
 ```
 
 Assuming you have a layout called `customer_api` containing `name` `phone` and `email` fields for a customer, the generated code will look something like this:
@@ -54,22 +58,14 @@ const result = await CustomerClient.list(); // result will be fully typed and va
 
 #### `generateSchemas` options
 
-| Option         | Type       | Default       | Description                                                                                                                                               |
-| -------------- | ---------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| envNames       | `object`   | _undefined_   | This object has the same structure as the client config parameters and is used to overrride the environment variable names used for the generated client. |
-| schemas        | `Schema[]` | _(required)_  | An array of `Schema` objects to generate types for (see below)                                                                                            |
-| path           | `string`   | `"./schema"`  | Path to folder where generated files should be saved.                                                                                                     |
-| generateClient | `boolean`  | `true`        | Will generate a layout-specific typed client for you. Set to `false` if you only want to generate the types.                                              |
-| useZod         | `boolean`  | `true`        | When enabled, will generate Zod schema in addition to TypeScript types and add validation to the generated client for each layout                         |
-| tokenStore     | `function` | `memoryStore` | A [custom token store](#custom-token-store-v30) function to be included in the generated client                                                           |
-
-In order to support whatever token store you may import, all import statements from your config file will be copied into the generated client files by default. To exclude certain imports, add a comment containing `codegen-ignore` in the line above the import statement you wish to exclude. e.g.
-
-```ts
-// codegen-ignore
-import something from "whatever"; // <-- won't be included in the generated client
-import { fileTokenStore } from "@proofgeist/fmdapi/dist/tokenStore/file.js"; // <-- will be included
-```
+| Option         | Type       | Default      | Description                                                                                                                                               |
+| -------------- | ---------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| envNames       | `object`   | _undefined_  | This object has the same structure as the client config parameters and is used to overrride the environment variable names used for the generated client. |
+| schemas        | `Schema[]` | _(required)_ | An array of `Schema` objects to generate types for (see below)                                                                                            |
+| path           | `string`   | `"./schema"` | Path to folder where generated files should be saved.                                                                                                     |
+| generateClient | `boolean`  | `true`       | Will generate a layout-specific typed client for you. Set to `false` if you only want to generate the types.                                              |
+| useZod         | `boolean`  | `true`       | When enabled, will generate Zod schema in addition to TypeScript types and add validation to the generated client for each layout                         |
+| clientSuffix   | `string`   | `"Client"`   | (v4.1+) Suffix to add to the end of the generated client name. e.g. `CustomerClient`                                                                      |
 
 #### `Schema` options
 
@@ -77,7 +73,7 @@ import { fileTokenStore } from "@proofgeist/fmdapi/dist/tokenStore/file.js"; // 
 | -------------- | ------------------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | layout         | `string`                       | _(required)_ | The FileMaker source layout name                                                                                                                                                                                                                                |
 | schemaName     | `string`                       | _(required)_ | The label for your schema (will also be the name of the generated file)                                                                                                                                                                                         |
-| valueLists     | `strict` `allowEmpty` `ignore` | `ignore`     | If `strict`, will add enum types based on the value list defined for the field. If `allowEmpty`, will append `""` to the value list. Otherwise, fields are typed as normal.                                                                                     |
+| valueLists     | `strict` `allowEmpty` `ignore` | `ignore`     | If `strict`, will add enum types based on the value list defined for the field. If `allowEmpty`, will append `""` to the value list and values that are not in the list will also be converted to `""`. Otherwise, fields are typed as strings.                 |
 | strictNumbers  | `boolean`                      | `false`      | (v2.2.11+) If true, the zod schema will apply a transformer to force all number fields to be either `number` or `null`. <br>**WARNING:** If you are not using Zod or the auto-generated layout specific client, enabling this option may result in false types! |
 | generateClient | `boolean`                      | none         | If present, override the `generateClient` option for this schema only.                                                                                                                                                                                          |
 
